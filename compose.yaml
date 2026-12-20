@@ -1,12 +1,14 @@
+# Pulls the prebuilt image that GitHub Actions publishes from this repository.
+# To build from source instead: docker compose -f compose.yaml -f compose.build.yaml up -d --build
 services:
   halo-remote:
-    build: .
+    image: ghcr.io/robertaidenschofield/halobassibest:latest
     container_name: halo-remote
-    env_file: .env
+    env_file: .env        # copy .env.example to .env; every setting in it is optional
     ports:
-      - "8080:8080"   # change the left number if 8080 is taken on your NAS
+      - "8080:8080"       # change the left number if 8080 is taken on your NAS
     volumes:
-      - halo-data:/data   # login session secret, device id, soothe backstop
+      - halo-data:/data   # saved accounts (encrypted), keys, soothe backstops
     restart: unless-stopped
 
 volumes:

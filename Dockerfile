@@ -1,4 +1,7 @@
 FROM node:22-alpine
+LABEL org.opencontainers.image.source="https://github.com/RobertAidenSchofield/Halobassibest" \
+      org.opencontainers.image.description="Unofficial self-hosted web remote for the HALO BassiNest" \
+      org.opencontainers.image.licenses="MIT"
 WORKDIR /app
 ENV NODE_ENV=production DATA_DIR=/data PORT=8080
 COPY package.json package-lock.json ./

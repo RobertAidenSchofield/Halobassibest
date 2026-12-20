@@ -38,23 +38,41 @@ This page can start motion on an infant sleeper, the same as the HALO app.
 - Values outside the HALO app's ranges are refused before they're sent.
 - **Don't expose this to the internet.** Reach it over Tailscale, and don't port-forward it on your router. To share it, use Tailscale's device sharing to share the NAS with other people's Tailscale accounts.
 
+## Docker image
+
+Every push to `main` runs the tests and then publishes a ready-made image for Intel/AMD and ARM machines:
+
+```
+ghcr.io/robertaidenschofield/halobassibest:latest
+```
+
+Version tags like `v1.0.0` also publish `:1.0.0`. The workflow is in `.github/workflows/docker.yml`.
+
 ## Set up on the Synology
 
-1. **Copy the folder.** Put this whole folder on the NAS with File Station, for example at `docker/halo-remote`.
-2. **Add your settings.** In that folder, copy `.env.example` to `.env`. Everything in it is optional. Consider setting `ALLOWED_EMAILS`.
-3. **Create the project.** Open **Container Manager → Project → Create**:
+1. **Make a folder.** With File Station, create a folder such as `docker/halo-remote`. Put two files in it:
+   - `compose.yaml` from this repository
+   - a `.env` file copied from `.env.example`. Everything in it is optional, but consider setting `ALLOWED_EMAILS`. An empty `.env` works too.
+2. **Create the project.** Open **Container Manager → Project → Create**:
    - name it `halo-remote`
    - set the path to that folder
    - choose to use the existing `compose.yaml`
    - finish
 
-   Container Manager builds the image and starts it. Check the container's log for `HALO remote on http://0.0.0.0:8080`.
-4. **Set up Tailscale.** Install **Tailscale** from Package Center on the NAS and sign in. Install the Tailscale app on your phone with the same account.
-5. **Open it on your phone.** With Tailscale on, go to `http://<your-nas-tailscale-name>:8080` and sign in with your HALO app login. Tip: invite a second account to the bassinet in the HALO app and use that one here. In Safari, tap **Share → Add to Home Screen**.
+   Container Manager pulls the image and starts it. Check the container's log for `HALO remote on http://0.0.0.0:8080`.
+3. **Set up Tailscale.** Install **Tailscale** from Package Center on the NAS and sign in. Install the Tailscale app on your phone with the same account.
+4. **Open it on your phone.** With Tailscale on, go to `http://<your-nas-tailscale-name>:8080` and sign in with your HALO app login. Tip: invite a second account to the bassinet in the HALO app and use that one here. In Safari, tap **Share → Add to Home Screen**.
 
 The NAS needs outbound access to `sleepsure.halosleep.com` on ports 7096 and 7098.
 
-To update later: replace the files, then **Project → halo-remote → Action → Build**.
+**Updating:** in **Container Manager → Project → halo-remote**, choose **Action → Stop**, then **Action → Build**. Build pulls the newest image. Your accounts are kept in the `halo-data` volume.
+
+**Plain Docker instead of Container Manager:**
+
+```
+docker compose up -d                                                   # pull the published image
+docker compose -f compose.yaml -f compose.build.yaml up -d --build     # or build from source
+```
 
 ## Run it without Docker
 

@@ -1,0 +1,6 @@
+# Builds the image from this folder instead of pulling it.
+# docker compose -f compose.yaml -f compose.build.yaml up -d --build
+services:
+  halo-remote:
+    image: halo-remote:local
+    build: .
