@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="BassiNest">
+  <meta name="theme-color" content="#14131f">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icon-180.png">
+  <link rel="stylesheet" href="/style.css">
+  <title>Sign in · BassiNest</title>
+</head>
+<body>
+  <header><h1>BassiNest</h1></header>
+  <main>
+    <form class="card login" method="post" action="/login">
+      <label for="email">HALO email</label>
+      <input id="email" name="email" type="email" autocomplete="username" autocapitalize="none" required autofocus>
+      <label for="password">HALO password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <p id="error" class="error" hidden></p>
+      <button class="primary" type="submit">Sign in</button>
+    </form>
+    <p class="note">Use the login from the HALO BassiNest app. A second account invited to your bassinet in the HALO app avoids any chance of logging your phone out.</p>
+    <p class="note">This server keeps your HALO password, encrypted, so it can stay connected and run the Soothe safety stop while this page is closed. Only sign in on a server run by someone you trust. Signing out deletes it.</p>
+  </main>
+  <script>
+    const messages = {
+      wrong: "HALO didn't accept that email and password.",
+      notallowed: "This server isn't set up for that HALO account.",
+      down: "Couldn't reach HALO. Try again in a minute.",
+      wait: 'Too many tries. Wait 15 minutes and try again.',
+    };
+    const error = messages[new URLSearchParams(location.search).get('error')];
+    if (error) Object.assign(document.getElementById('error'), { textContent: error, hidden: false });
+  </script>
+</body>
+</html>

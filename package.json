@@ -1,0 +1,19 @@
+{
+  "name": "halo-remote",
+  "version": "0.1.0",
+  "description": "Unofficial self-hosted web remote for the HALO BassiNest (ported from ha-halo-bassinest)",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "socket.io-client": "4.8.1"
+  },
+  "devDependencies": {
+    "socket.io": "4.8.1"
+  }
+}

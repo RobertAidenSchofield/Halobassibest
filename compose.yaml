@@ -1,0 +1,13 @@
+services:
+  halo-remote:
+    build: .
+    container_name: halo-remote
+    env_file: .env
+    ports:
+      - "8080:8080"   # change the left number if 8080 is taken on your NAS
+    volumes:
+      - halo-data:/data   # login session secret, device id, soothe backstop
+    restart: unless-stopped
+
+volumes:
+  halo-data:
