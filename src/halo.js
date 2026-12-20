@@ -150,7 +150,16 @@ export class HaloClient extends EventEmitter {
 
   async fetchBassinets() {
     const body = await this.getJSON('/api/user/accountInformation');
-    this.bassinets = Object.fromEntries((body?.account?.bassinests ?? []).map((b) => [b.mac, b]));
+    this.bassinets = Object.fromEntries((body?.account?.bassinests ?? []).filter((b) => b?.mac).map((b) => [b.mac, b]));
+    this.loaded = true;
+    const count = Object.keys(this.bassinets).length;
+    if (count) {
+      this.log.info(`HALO account has ${count} bassinet(s)`);
+    } else {
+      // Field names only, no values: enough to see if HALO changed the response's shape.
+      this.log.warn(`HALO account has no bassinets; response fields: account=[${Object.keys(body?.account ?? {}).join(', ')}] top=[${Object.keys(body ?? {}).join(', ')}]`);
+    }
+    this.emit('change');
     return this.bassinets;
   }
 
@@ -593,6 +602,7 @@ export class HaloClient extends EventEmitter {
   snapshot() {
     return {
       account: this.email,
+      loaded: Boolean(this.loaded),
       connected: this.connected,
       status: this.status,
       bassinets: Object.values(this.bassinets).map((b) => ({

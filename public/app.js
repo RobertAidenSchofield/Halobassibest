@@ -9,7 +9,7 @@ const LIGHTS = [['NIGHT_LIGHT', 'nightLight', 'Night light'], ['FLOOR_LIGHT', 'f
 const app = document.getElementById('app');
 const statusPill = document.getElementById('status');
 const toast = document.getElementById('toast');
-let built = ''; // which bassinets the DOM was built for
+let built = null; // which bassinets the DOM was built for
 let updaters = []; // functions that refresh one control from the latest data
 let latest = null;
 
@@ -162,18 +162,26 @@ function buildBassinet(mac) {
 
 // ---------- rendering ----------
 
+/** What to show when the account has no bassinets (yet). */
+function emptyMessage(data) {
+  const text = data.loaded
+    ? "HALO says this account has no bassinets. If you signed in with an invited account, make sure the invite was accepted in the HALO app, then sign out and in again."
+    : `Loading your bassinets… (${data.status})`;
+  return el('div', { class: 'card' }, el('div', { class: 'row' }, el('span', {}, text)));
+}
+
 function render(data) {
   latest = data;
   statusPill.textContent = data.status;
   document.getElementById('account').textContent = data.account ? `Signed in as ${data.account}` : '';
   statusPill.classList.toggle('ok', data.connected);
 
-  const key = data.bassinets.map((x) => x.mac).join(',');
+  const key = data.bassinets.map((x) => x.mac).join(',') || `none:${data.status}`;
   if (key !== built) {
     built = key;
     updaters = [];
     app.replaceChildren();
-    if (!data.bassinets.length) app.append(el('p', { class: 'note' }, 'Waiting for the HALO account…'));
+    if (!data.bassinets.length) app.append(emptyMessage(data));
     for (const x of data.bassinets) {
       if (data.bassinets.length > 1) app.append(el('h1', {}, x.name));
       app.append(buildBassinet(x.mac));
