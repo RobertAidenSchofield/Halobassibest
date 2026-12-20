@@ -3,7 +3,8 @@ LABEL org.opencontainers.image.source="https://github.com/RobertAidenSchofield/H
       org.opencontainers.image.description="Unofficial self-hosted web remote for the HALO BassiNest" \
       org.opencontainers.image.licenses="MIT"
 WORKDIR /app
-ENV NODE_ENV=production DATA_DIR=/data PORT=8080
+ARG VERSION=dev
+ENV NODE_ENV=production DATA_DIR=/data PORT=8080 APP_VERSION=$VERSION
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY src ./src

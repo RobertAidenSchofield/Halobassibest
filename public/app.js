@@ -16,12 +16,13 @@ let latest = null;
 const int = (v) => (v === true ? 1 : parseInt(v, 10) || 0);
 const minutesLabel = (m) => (m === 0 ? 'No timer' : m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`);
 
-function showError(message) {
+function showError(message, ms = 5000) {
   toast.textContent = message;
   toast.hidden = false;
   clearTimeout(showError.timer);
-  showError.timer = setTimeout(() => (toast.hidden = true), 5000);
+  showError.timer = setTimeout(() => (toast.hidden = true), ms);
 }
+toast.addEventListener('click', () => (toast.hidden = true));
 
 async function send(command) {
   try {
@@ -197,7 +198,7 @@ function render(data) {
 function draw(data) {
   latest = data;
   statusPill.textContent = data.status;
-  document.getElementById('account').textContent = data.account ? `Signed in as ${data.account}` : '';
+  document.getElementById('account').textContent = `${data.account ? `Signed in as ${data.account} · ` : ''}version ${data.version ?? '?'}`;
   statusPill.classList.toggle('ok', data.connected);
 
   const key = data.bassinets.map((x) => x.mac).join(',') || `none:${data.status}`;
@@ -237,14 +238,17 @@ function listen() {
   };
 }
 
-// Show this page's own script errors. Errors from scripts that extensions inject are
-// only logged: they're not ours to fix, and render() reports it if one breaks the page.
-const ours = (file) => !file || file.startsWith(location.origin);
+// Show this page's own script errors, with where they came from so they can be traced.
+// Errors from scripts that extensions inject are only logged: render() reports it if
+// one of them breaks the page.
+const where = (file, line, col) => (file ? ` [${file.replace(location.origin, '')}:${line}:${col}]` : ' [no source: injected or browser script]');
+const firstFrame = (stack) => (stack ? ` ${String(stack).split('\n').find((l) => l.trim()) ?? ''}` : '');
 window.addEventListener('error', (e) => {
-  if (ours(e.filename)) showError(`Page error: ${e.message}`);
-  else console.warn('Error from another script on the page:', e.message, e.filename);
+  const detail = `${e.message}${where(e.filename, e.lineno, e.colno)}${firstFrame(e.error?.stack)}`;
+  if (!e.filename || e.filename.startsWith(location.origin)) showError(`Page error: ${detail}`, 20000);
+  else console.warn('Error from another script on the page:', detail);
 });
-window.addEventListener('unhandledrejection', (e) => showError(`Page error: ${e.reason?.message ?? e.reason}`));
+window.addEventListener('unhandledrejection', (e) => showError(`Page error: ${e.reason?.message ?? e.reason}${firstFrame(e.reason?.stack)}`, 20000));
 
 refresh();
 listen();

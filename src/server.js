@@ -13,6 +13,9 @@ const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'pu
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const OPEN_FILES = new Set(['/login.html', '/style.css', '/manifest.webmanifest', '/icon-180.png', '/icon-512.png']);
 const SESSION_DAYS = 30;
+const VERSION = (process.env.APP_VERSION || 'dev').slice(0, 7);
+/** What the page gets: the account's state plus which build is running. */
+const view = (client) => ({ ...client.snapshot(), version: VERSION });
 
 const MAX_FAILURES = 5; // per address per 15 minutes
 const FAILURE_WINDOW = 15 * 60_000;
@@ -86,7 +89,7 @@ export function createServer({ accounts, secret, log = console }) {
 
       if (url.pathname === '/' || url.pathname === '/index.html') return serveFile(res, '/index.html');
       if (url.pathname === '/app.js') return serveFile(res, '/app.js');
-      if (url.pathname === '/api/state') return sendJSON(res, 200, client.snapshot());
+      if (url.pathname === '/api/state') return sendJSON(res, 200, view(client));
       if (url.pathname === '/api/events') return stream(req, res, client);
       if (url.pathname === '/api/command' && req.method === 'POST') {
         // A JSON body can't be sent cross-site without CORS, which we never allow.
@@ -110,12 +113,12 @@ export function createServer({ accounts, secret, log = console }) {
 /** Live state for one account over Server-Sent Events, with bursts coalesced into one push. */
 function stream(req, res, client) {
   res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
-  res.write(`data: ${JSON.stringify(client.snapshot())}\n\n`);
+  res.write(`data: ${JSON.stringify(view(client))}\n\n`);
   let pending = null;
   const push = () => {
     pending ??= setTimeout(() => {
       pending = null;
-      res.write(`data: ${JSON.stringify(client.snapshot())}\n\n`);
+      res.write(`data: ${JSON.stringify(view(client))}\n\n`);
     }, 100);
   };
   const end = () => res.end(); // signed out or replaced: the page reconnects or goes to sign-in
