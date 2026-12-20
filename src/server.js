@@ -56,7 +56,7 @@ export function createServer({ accounts, secret, log = console }) {
           const id = await accounts.signIn(form.get('email'), form.get('password'));
           failures.delete(addr);
           const secure = req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
-          res.setHeader('Set-Cookie', `session=${makeSession(id)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_DAYS * 86400}${secure}`);
+          res.setHeader('Set-Cookie', `session=${makeSession(id)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_DAYS * 86400}${secure}`);
           return redirect(res, '/');
         } catch (err) {
           if (err instanceof AuthError || err instanceof NotAllowedError || err instanceof ValidationError) {
@@ -72,7 +72,7 @@ export function createServer({ accounts, secret, log = console }) {
       if (url.pathname === '/logout' && req.method === 'POST') {
         const id = sessionId(req);
         if (id) await accounts.signOut(id);
-        res.setHeader('Set-Cookie', 'session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0');
+        res.setHeader('Set-Cookie', 'session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0');
         return redirect(res, '/login');
       }
       if (OPEN_FILES.has(url.pathname)) return serveFile(res, url.pathname);

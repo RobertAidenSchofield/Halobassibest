@@ -182,7 +182,19 @@ function emptyMessage(data) {
   return el('div', { class: 'card' }, el('div', { class: 'row' }, el('span', {}, text)));
 }
 
+const BLOCKED = "This page couldn't draw its controls. Something else running on the page, usually a browser extension, interfered. In Safari, tap aA in the address bar → Manage Extensions, and turn extensions off for this site. Then reload.";
+
 function render(data) {
+  try {
+    draw(data);
+  } catch (err) {
+    console.error(err);
+    built = null; // rebuild from scratch on the next update
+    app.replaceChildren(el('div', { class: 'card' }, el('div', { class: 'row' }, el('span', {}, `${BLOCKED} (${err.message})`))));
+  }
+}
+
+function draw(data) {
   latest = data;
   statusPill.textContent = data.status;
   document.getElementById('account').textContent = data.account ? `Signed in as ${data.account}` : '';
@@ -200,7 +212,13 @@ function render(data) {
     }
     if (data.bassinets.length === 1) document.getElementById('title').textContent = data.bassinets[0].name;
   }
-  for (const update of updaters) update();
+  for (const update of updaters) {
+    try {
+      update(); // one broken control shouldn't stop the others updating
+    } catch (err) {
+      console.error(err);
+    }
+  }
 }
 
 async function refresh() {
@@ -219,8 +237,13 @@ function listen() {
   };
 }
 
-// Show script errors instead of a blank page.
-window.addEventListener('error', (e) => showError(`Page error: ${e.message}`));
+// Show this page's own script errors. Errors from scripts that extensions inject are
+// only logged: they're not ours to fix, and render() reports it if one breaks the page.
+const ours = (file) => !file || file.startsWith(location.origin);
+window.addEventListener('error', (e) => {
+  if (ours(e.filename)) showError(`Page error: ${e.message}`);
+  else console.warn('Error from another script on the page:', e.message, e.filename);
+});
 window.addEventListener('unhandledrejection', (e) => showError(`Page error: ${e.reason?.message ?? e.reason}`));
 
 refresh();
