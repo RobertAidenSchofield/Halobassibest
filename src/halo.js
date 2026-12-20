@@ -629,6 +629,8 @@ export class HaloClient extends EventEmitter {
         state: this.current(b.mac),
         presets: this.presets[b.mac] ?? [],
         sootheActive: this.sootheActive(b.mac),
+        // When the bassinet's own Soothe timer should end, if Soothe was started here.
+        sootheEndsAt: this.deadlines[b.mac] ? this.deadlines[b.mac] - (this.t.backstopMs - SOOTHE_MINUTES * 60_000) : null,
         motionRunning: this.motionRunning(b.mac),
       })),
     };

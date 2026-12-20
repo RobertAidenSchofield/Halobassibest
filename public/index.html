@@ -6,25 +6,22 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="BassiNest">
-  <meta name="theme-color" content="#14131f">
+  <meta name="theme-color" content="#0E1726">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icon-180.png">
   <link rel="stylesheet" href="/style.css">
   <title>BassiNest</title>
 </head>
-<body>
-  <header>
+<body class="app">
+  <header class="top">
     <h1 id="title">BassiNest</h1>
-    <span id="status" class="pill">Connecting…</span>
+    <span id="status" class="status">Connecting…</span>
   </header>
   <main id="app"></main>
+  <div class="offbar">
+    <button id="alloff" class="danger" type="button" disabled>Turn everything off</button>
+  </div>
   <div id="toast" role="alert" hidden></div>
-  <footer>
-    <p class="note" id="account"></p>
-    <form method="post" action="/logout" onsubmit="return confirm('Sign out? This server will forget your HALO login.')">
-      <button class="link">Sign out</button>
-    </form>
-  </footer>
   <script src="/app.js" type="module"></script>
 </body>
 </html>
