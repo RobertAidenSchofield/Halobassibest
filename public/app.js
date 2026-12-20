@@ -101,7 +101,19 @@ function buildBassinet(mac) {
   const control = (control, fields) => send({ action: 'control', mac, control, ...fields });
   const s = (key) => (x) => int(x.state[key]);
 
-  const parts = [];
+  // Why the controls are greyed out, when they are.
+  const notice = el('div', { class: 'card notice' }, el('div', { class: 'row' }, el('span', {})));
+  updaters.push(() => {
+    const x = b();
+    const why = x.available ? ''
+      : !latest.connected ? `Not connected to HALO (${latest.status}). Controls come back when it reconnects.`
+      : !x.hasState ? "Connected. Waiting for the bassinet's state from HALO…"
+      : !x.online ? "HALO says the bassinet is offline. Check that it's powered on and on Wi-Fi."
+      : 'Controls unavailable.';
+    notice.hidden = !why;
+    notice.querySelector('span').textContent = why;
+  });
+  const parts = [notice];
 
   const off = el('button', {
     class: 'danger',
@@ -156,7 +168,7 @@ function buildBassinet(mac) {
   ], 'In testing for the Home Assistant version, setting this stopped rocking within seconds instead of counting down.'));
 
   const wrapper = el('section', { 'data-mac': mac }, ...parts);
-  updaters.push(() => wrapper.querySelectorAll('.card').forEach((c) => c.classList.toggle('off', !b().available)));
+  updaters.push(() => wrapper.querySelectorAll('.card:not(.notice)').forEach((c) => c.classList.toggle('off', !b().available)));
   return wrapper;
 }
 
@@ -206,6 +218,10 @@ function listen() {
     refresh(); // sends you to sign in if the session ran out; EventSource retries by itself
   };
 }
+
+// Show script errors instead of a blank page.
+window.addEventListener('error', (e) => showError(`Page error: ${e.message}`));
+window.addEventListener('unhandledrejection', (e) => showError(`Page error: ${e.reason?.message ?? e.reason}`));
 
 refresh();
 listen();

@@ -55,6 +55,13 @@ test('logs in, loads bassinets and presets, connects with the token, reads the s
   assert.equal(client.status, 'Connected');
 });
 
+test('state is matched to the bassinet even if HALO formats the MAC differently', async () => {
+  fake.snapshot[0].bassinest_id = MAC.toLowerCase().replaceAll(':', '');
+  await connected();
+  assert.deepEqual(Object.keys(client.states), [MAC]);
+  assert.equal(client.snapshot().bassinets[0].hasState, true);
+});
+
 test('jwtExp reads the exp claim', () => {
   assert.equal(jwtExp(makeToken(1234)), 1234);
   assert.equal(jwtExp('garbage'), 0);

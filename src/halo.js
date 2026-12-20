@@ -297,6 +297,12 @@ export class HaloClient extends EventEmitter {
       }
       this.snapshotSeen = true;
       for (const item of parsed ?? []) this.store(item);
+      const unmatched = Object.keys(this.states).filter((id) => !this.bassinets[id]);
+      if (unmatched.length && !this.warnedUnmatched) {
+        this.warnedUnmatched = true;
+        this.log.warn(`HALO snapshot has ${unmatched.length} id(s) matching no bassinet on the account`);
+      }
+      if (!parsed?.length) this.log.warn('HALO snapshot was empty');
       this.emit('change');
     });
 
@@ -328,16 +334,25 @@ export class HaloClient extends EventEmitter {
     this.wake?.();
   }
 
+  /** The account's MAC for an id in a push. HALO may format it differently (case, separators). */
+  macFor(id) {
+    if (this.bassinets[id]) return id;
+    const norm = (v) => String(v).toLowerCase().replace(/[^0-9a-f]/g, '');
+    return Object.keys(this.bassinets).find((mac) => norm(mac) === norm(id)) ?? id;
+  }
+
   store(item) {
-    const mac = item && typeof item === 'object' ? item.bassinest_id : null;
-    if (!mac) return this.log.warn('Ignoring HALO push without bassinest_id');
+    const id = item && typeof item === 'object' ? item.bassinest_id : null;
+    if (!id) return this.log.warn('Ignoring HALO push without bassinest_id');
+    const mac = this.macFor(id);
     this.states[mac] = { ...this.states[mac], ...item };
     this.confirmed(mac, item);
   }
 
   merge(socket, data) {
-    const mac = data && typeof data === 'object' ? data.mac : null;
-    if (!mac) return;
+    const id = data && typeof data === 'object' ? data.mac : null;
+    if (!id) return;
+    const mac = this.macFor(id);
     // The app emits turnEveryThingOff; the server pushes turnEverythingOff.
     if (data.turnEverythingOff || data.turnEveryThingOff) return socket.emit('DEVICE_SETTINGS_AND_STATES');
     this.states[mac] = { ...this.states[mac], ...data };
@@ -609,6 +624,8 @@ export class HaloClient extends EventEmitter {
         mac: b.mac,
         name: b.device_name || 'BassiNest',
         available: this.available(b.mac),
+        hasState: Boolean(this.states[b.mac]),
+        online: Boolean(this.states[b.mac]?.bassinestConnected),
         state: this.current(b.mac),
         presets: this.presets[b.mac] ?? [],
         sootheActive: this.sootheActive(b.mac),
