@@ -6,7 +6,7 @@ services:
     container_name: halo-remote
     env_file: .env        # copy .env.example to .env; every setting in it is optional
     ports:
-      - "8080:8080"       # change the left number if 8080 is taken on your NAS
+      - "8080:8080"       # change the left number if 8080 is already in use
     volumes:
       - halo-data:/data   # saved accounts (encrypted), keys, soothe backstops
     restart: unless-stopped

@@ -1,4 +1,4 @@
-# Runs the tests, then builds the Docker image for Intel/AMD and ARM Synology models
+# Runs the tests, then builds the Docker image for Intel/AMD and ARM (64-bit) machines
 # and publishes it to GitHub Container Registry (ghcr.io).
 
 name: Docker image

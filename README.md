@@ -1,6 +1,6 @@
 # HALO BassiNest web remote
 
-A self-hosted web page for the HALO BassiNest Smart Swivel Sleeper, ported from the Home Assistant integration [costajohnt/ha-halo-bassinest](https://github.com/costajohnt/ha-halo-bassinest). It runs as one Docker container on your Synology. You open it on your phone over Tailscale, and it can be added to your Home Screen like an app.
+A self-hosted web page for the HALO BassiNest Smart Swivel Sleeper, ported from the Home Assistant integration [costajohnt/ha-halo-bassinest](https://github.com/costajohnt/ha-halo-bassinest). It runs as one Docker container on any machine that runs Docker: a home server, NAS, Raspberry Pi, or an always-on Mac or PC. You open it on your phone over Tailscale, and it can be added to your Home Screen like an app.
 
 Unofficial. The protocol comes from HALO's Android app (1.0.7), so a HALO app or server update can break it without warning. Not affiliated with HALO Innovations.
 
@@ -36,7 +36,7 @@ This page can start motion on an infant sleeper, the same as the HALO app.
 - **Soothe 2h (low)** starts the lowest rocking and vibration on the bassinet's own 2-hour timer, so it stops even if the server or your network is down. It won't start while anything is already moving, so it can't extend a session.
 - 5 minutes after Soothe should have ended, the server sends a stop if motion is still running. That deadline is saved in the container's data volume, so it survives a restart.
 - Values outside the HALO app's ranges are refused before they're sent.
-- **Don't expose this to the internet.** Reach it over Tailscale, and don't port-forward it on your router. To share it, use Tailscale's device sharing to share the NAS with other people's Tailscale accounts.
+- **Don't expose this to the internet.** Reach it over Tailscale, and don't port-forward it on your router. To share it, use Tailscale's device sharing to share the machine with other people's Tailscale accounts.
 
 ## Docker image
 
@@ -48,31 +48,51 @@ ghcr.io/robertaidenschofield/halobassibest:latest
 
 Version tags like `v1.0.0` also publish `:1.0.0`. The workflow is in `.github/workflows/docker.yml`.
 
-## Set up on the Synology
+## Set up
 
-1. **Make a folder.** With File Station, create a folder such as `docker/halo-remote`. Put two files in it:
-   - `compose.yaml` from this repository
-   - a `.env` file copied from `.env.example`. Everything in it is optional, but consider setting `ALLOWED_EMAILS`. An empty `.env` works too.
-2. **Create the project.** Open **Container Manager → Project → Create**:
-   - name it `halo-remote`
-   - set the path to that folder
-   - choose to use the existing `compose.yaml`
-   - finish
+You need a machine that stays on and runs Docker with Docker Compose. Intel/AMD and ARM (64-bit) both work. It needs outbound access to `sleepsure.halosleep.com` on ports 7096 and 7098.
 
-   Container Manager pulls the image and starts it. Check the container's log for `HALO remote on http://0.0.0.0:8080`.
-3. **Set up Tailscale.** Install **Tailscale** from Package Center on the NAS and sign in. Install the Tailscale app on your phone with the same account.
-4. **Open it on your phone.** With Tailscale on, go to `http://<your-nas-tailscale-name>:8080` and sign in with your HALO app login. Tip: invite a second account to the bassinet in the HALO app and use that one here. In Safari, tap **Share → Add to Home Screen**.
+1. **Make a folder** with `compose.yaml` from this repository and a `.env` file:
 
-The NAS needs outbound access to `sleepsure.halosleep.com` on ports 7096 and 7098.
+   ```
+   mkdir halo-remote && cd halo-remote
+   curl -O https://raw.githubusercontent.com/RobertAidenSchofield/Halobassibest/main/compose.yaml
+   curl -o .env https://raw.githubusercontent.com/RobertAidenSchofield/Halobassibest/main/.env.example
+   ```
 
-**Updating:** in **Container Manager → Project → halo-remote**, choose **Action → Stop**, then **Action → Build**. Build pulls the newest image. Your accounts are kept in the `halo-data` volume.
+   Everything in `.env` is optional, but consider setting `ALLOWED_EMAILS`.
+2. **Start it:**
 
-**Plain Docker instead of Container Manager:**
+   ```
+   docker compose up -d
+   docker compose logs -f     # look for "HALO remote on http://0.0.0.0:8080"
+   ```
+
+3. **Set up Tailscale.** Install Tailscale on that machine and on your phone, signed in to the same account.
+4. **Open it on your phone.** With Tailscale on, go to `http://<machine-tailscale-name>:8080` and sign in with your HALO app login. Tip: invite a second account to the bassinet in the HALO app and use that one here. In Safari, tap **Share → Add to Home Screen**.
+
+**Updating:**
 
 ```
-docker compose up -d                                                   # pull the published image
-docker compose -f compose.yaml -f compose.build.yaml up -d --build     # or build from source
+docker compose pull && docker compose up -d
 ```
+
+Your accounts are kept in the `halo-data` volume.
+
+**Building from source** instead of pulling the image, from a clone of this repository:
+
+```
+docker compose -f compose.yaml -f compose.build.yaml up -d --build
+```
+
+**Without Compose:**
+
+```
+docker run -d --name halo-remote --restart unless-stopped -p 8080:8080 \
+  --env-file .env -v halo-data:/data ghcr.io/robertaidenschofield/halobassibest:latest
+```
+
+**NAS and server dashboards** that take a compose file, such as Synology Container Manager, Portainer, Unraid or TrueNAS, can use `compose.yaml` as it is. Put it and `.env` in a folder and create a project or stack from it.
 
 ## Run it without Docker
 
