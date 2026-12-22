@@ -1,5 +1,4 @@
-// Everyone who signs in with their HALO login gets an account here: one HaloClient each,
-// kept running so live state and the Soothe safety stop work while their page is closed.
+// The HALO logins that website users (users.js) have linked: one HaloClient each, kept running so live state and the Soothe safety stop work while their page is closed.
 //
 // HALO has no token refresh, so the server must keep each HALO password to log in again.
 // Passwords are encrypted (AES-256-GCM) in accounts.json; the key lives outside it.
@@ -89,6 +88,11 @@ export class AccountManager {
       return;
     }
     await this.forget(id);
+  }
+
+  /** Drops saved HALO logins that no website user is linked to. */
+  async prune(keep) {
+    for (const id of Object.keys(this.accounts)) if (!keep.includes(id)) await this.signOut(id);
   }
 
   forgetWhenIdle(id, client) {

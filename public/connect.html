@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="BassiNest">
+  <meta name="theme-color" content="#0E1726">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icon-180.png">
+  <link rel="stylesheet" href="/style.css">
+  <title>Connect HALO · BassiNest</title>
+</head>
+<body>
+  <header><h1>Connect HALO</h1></header>
+  <main>
+    <form class="card login" method="post" data-action="halo">
+      <label for="email">HALO email</label>
+      <input id="email" name="email" type="email" autocomplete="off" autocapitalize="none" required>
+      <label for="password">HALO password</label>
+      <input id="password" name="password" type="password" autocomplete="off" required>
+      <p class="error" role="alert" hidden></p>
+      <button class="primary" type="submit">Connect</button>
+    </form>
+    <p class="note">Use the login from the HALO BassiNest app. You only do this once. A second account invited to your bassinet in the HALO app avoids any chance of logging your phone out.</p>
+    <p class="note">This server keeps your HALO password, encrypted, so it can stay connected and run the Soothe safety stop while this page is closed. Only do this on a server run by someone you trust. Disconnecting HALO on the account page deletes it.</p>
+    <p class="note"><a href="/account">Account</a></p>
+  </main>
+  <script src="/auth.js" type="module"></script>
+</body>
+</html>

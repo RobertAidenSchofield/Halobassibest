@@ -57,7 +57,7 @@ async function send(command) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(command),
     });
-    if (resp.status === 401) return location.assign('/login');
+    if (resp.status === 401) return location.assign('/');
     if (!resp.ok) showError((await resp.json().catch(() => ({}))).error || `Failed (${resp.status})`);
   } catch {
     showError("Couldn't reach the server.");
@@ -246,10 +246,8 @@ function buildBassinet(mac) {
     el('p', { class: 'note' }, "Changes here send the HALO app's single preset command, with its side effects: with the preset off it also turns the lights and master timer off; with it on, sound, rocking and vibration follow the preset. Create and edit presets in the HALO app."));
 
   const accountLine = el('p', { class: 'note' });
-  updaters.push(() => (accountLine.textContent = `${latest.account ? `Signed in as ${latest.account} · ` : ''}version ${latest.version ?? '?'}`));
-  const signOut = el('form', { method: 'post', action: '/logout', onsubmit: (e) => confirm('Sign out? This server will forget your HALO login.') || e.preventDefault() },
-    el('button', { class: 'link' }, 'Sign out'));
-  const account = el('div', { class: 'account' }, accountLine, signOut);
+  updaters.push(() => (accountLine.textContent = `${latest.user} · HALO ${latest.account} · version ${latest.version ?? '?'}`));
+  const account = el('div', { class: 'account' }, accountLine, el('a', { href: '/account' }, 'Account and sign out'));
 
   // Tabs
   const panels = {
@@ -289,9 +287,9 @@ function buildBassinet(mac) {
 /** What to show when the account has no bassinets (yet). */
 function emptyMessage(data) {
   const text = data.loaded
-    ? 'HALO says this account has no bassinets. If you signed in with an invited account, make sure the invite was accepted in the HALO app, then sign out and in again.'
+    ? 'HALO says this account has no bassinets. If you signed in with an invited account, make sure the invite was accepted in the HALO app, then disconnect and reconnect HALO on the account page.'
     : `Loading your bassinets… (${data.status})`;
-  return el('div', { class: 'notice' }, text);
+  return el('div', { class: 'notice' }, text, ' ', el('a', { href: '/account' }, 'Account'));
 }
 
 /** The header title: the bassinet's name, or a picker when the account has several. */
@@ -347,7 +345,7 @@ function draw(data) {
 
 async function refresh() {
   const resp = await fetch('/api/state').catch(() => null);
-  if (resp?.status === 401) return location.assign('/login');
+  if (resp?.status === 401) return location.assign('/');
   if (resp?.ok) render(await resp.json());
 }
 

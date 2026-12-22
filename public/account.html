@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="BassiNest">
+  <meta name="theme-color" content="#0E1726">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icon-180.png">
+  <link rel="stylesheet" href="/style.css">
+  <title>Account · BassiNest</title>
+</head>
+<body>
+  <header><h1>Account</h1></header>
+  <main>
+    <p class="note"><a href="/">Back to controls</a></p>
+    <div class="card spaced">
+      <div class="card-head"><span class="card-title">Signed in as</span><span class="card-status" id="me"></span></div>
+      <div class="card-head"><span class="card-title">HALO</span><span class="card-status" id="halo"></span></div>
+      <button class="secondary" id="halo-button" type="button"></button>
+      <button class="secondary" id="logout" type="button">Sign out of this website</button>
+    </div>
+    <div class="card spaced" id="people" hidden>
+      <span class="card-title">People</span>
+      <div id="people-list"></div>
+      <button class="primary" id="invite" type="button">Invite someone</button>
+      <div id="link" hidden>
+        <p class="note" id="link-note"></p>
+        <input id="link-url" readonly aria-label="Link to share">
+        <button class="secondary" id="copy" type="button">Copy link</button>
+      </div>
+    </div>
+    <p class="error" id="error" role="alert" hidden></p>
+    <form class="card login" method="post" data-action="password">
+      <span class="card-title">Change website password</span>
+      <label for="current">Current password</label>
+      <input id="current" name="current" type="password" autocomplete="current-password" required>
+      <label for="password">New password (12 characters or more)</label>
+      <input id="password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="200" required>
+      <p class="error" role="alert" hidden></p>
+      <button class="secondary" type="submit">Change password</button>
+      <p class="note">This signs out your other devices.</p>
+    </form>
+  </main>
+  <script src="/account.js" type="module"></script>
+</body>
+</html>

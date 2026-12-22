@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { AccountManager } from './accounts.js';
 import { createServer } from './server.js';
+import { UserStore } from './users.js';
 
 const env = process.env;
 const dataDir = env.DATA_DIR || './data';
@@ -30,10 +31,26 @@ const accounts = new AccountManager({
   log: { ...console, debug: env.DEBUG ? console.debug : () => {} },
 });
 
-const server = createServer({ accounts, secret: persistent('session-secret') });
+let publicUrl = null;
+if (env.PUBLIC_URL) {
+  try {
+    publicUrl = new URL(env.PUBLIC_URL);
+  } catch {}
+  if (publicUrl?.protocol !== 'https:') {
+    console.error('PUBLIC_URL must be the full https:// address, such as https://bassinet.example.com');
+    process.exit(1);
+  }
+}
+
+const users = new UserStore({ dataDir });
+const server = createServer({ accounts, users, publicUrl });
 const port = Number(env.PORT) || 8080;
-server.listen(port, () => console.log(`HALO remote on http://0.0.0.0:${port}`));
+server.listen(port, () => {
+  console.log(`HALO remote on http://0.0.0.0:${port}${publicUrl ? ` (public address ${publicUrl.origin})` : ''}`);
+  if (users.setupCode) console.log(`First-time setup: open the site and enter this setup code: ${users.setupCode}`);
+});
 accounts.startAll();
+if (!users.empty()) accounts.prune(users.list().map((u) => u.haloId));
 
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.on(signal, async () => {

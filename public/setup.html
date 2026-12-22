@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="BassiNest">
+  <meta name="theme-color" content="#0E1726">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icon-180.png">
+  <link rel="stylesheet" href="/style.css">
+  <title>Set up · BassiNest</title>
+</head>
+<body>
+  <header><h1>Set up</h1></header>
+  <main>
+    <form class="card login" method="post" data-action="setup">
+      <label for="code">Setup code</label>
+      <input id="code" name="code" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+      <label for="username">Username</label>
+      <input id="username" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+      <label for="password">Password (12 characters or more)</label>
+      <input id="password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="200" required>
+      <p class="error" role="alert" hidden></p>
+      <button class="primary" type="submit">Create admin account</button>
+    </form>
+    <p class="note">This creates the website's first account. The setup code is in the container's log, on the line that starts "First-time setup".</p>
+  </main>
+  <script src="/auth.js" type="module"></script>
+</body>
+</html>

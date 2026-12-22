@@ -233,7 +233,7 @@ export class HaloClient extends EventEmitter {
 
   authFailed(err) {
     this.log.error(`HALO login rejected, not retrying: ${err.message}`);
-    this.setStatus('HALO rejected the login. Sign out and sign in again with your current HALO password.');
+    this.setStatus('HALO rejected the login. On the account page, disconnect HALO and connect again with your current HALO password.');
   }
 
   async reconnect() {

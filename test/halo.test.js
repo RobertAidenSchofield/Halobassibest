@@ -5,7 +5,6 @@ import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import { AuthError, HaloClient, ValidationError, jwtExp } from '../src/halo.js';
 import { AccountManager, NotAllowedError } from '../src/accounts.js';
-import { createServer } from '../src/server.js';
 import { MAC, makeToken, startFakeHalo, waitFor } from './fake-halo.js';
 
 const quiet = { info() {}, warn() {}, error() {}, debug() {} };
@@ -186,56 +185,6 @@ function newAccounts({ clientOptions, ...extra } = {}) {
   });
 }
 
-async function startWeb(accounts) {
-  const server = createServer({ accounts, secret: 'x'.repeat(32), log: quiet });
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  const base = `http://127.0.0.1:${server.address().port}`;
-  const signIn = (email, password) =>
-    fetch(`${base}/login`, { method: 'POST', redirect: 'manual', body: new URLSearchParams({ email, password }) });
-  return { server, base, signIn };
-}
-
-test('web: HALO login is the sign-in, then the command API works for that account', async () => {
-  const accounts = newAccounts();
-  const { server, base, signIn } = await startWeb(accounts);
-  try {
-    assert.equal((await fetch(`${base}/api/state`)).status, 401);
-    assert.equal((await fetch(`${base}/`, { redirect: 'manual' })).headers.get('location'), '/login');
-
-    fake.loginStatus = 401;
-    assert.equal((await signIn('a@example.com', 'nope')).headers.get('location'), '/login?error=wrong');
-    fake.loginStatus = 200;
-
-    const login = await signIn('a@example.com', 'pw');
-    assert.equal(login.headers.get('location'), '/');
-    const cookie = login.headers.get('set-cookie').split(';')[0];
-    client = accounts.get(AccountManager.idFor('a@example.com'));
-    await waitFor(() => client.available(MAC));
-
-    const state = await (await fetch(`${base}/api/state`, { headers: { cookie } })).json();
-    assert.equal(state.account, 'a@example.com');
-    assert.equal(state.bassinets[0].mac, MAC);
-
-    const post = (body, type = 'application/json') => fetch(`${base}/api/command`, { method: 'POST', headers: { cookie, 'Content-Type': type }, body: JSON.stringify(body) });
-    assert.equal((await post({ action: 'control', mac: MAC, control: 'NIGHT_LIGHT', on: true, brightness: 50 })).status, 200);
-    await waitFor(() => sent('NIGHT_LIGHT').length === 1);
-    assert.equal(sent('NIGHT_LIGHT')[0].data.nightLightBrightness, 50);
-    assert.equal((await post({ action: 'control', mac: MAC, control: 'MOTION', level: 9 })).status, 400);
-    assert.equal((await post({ action: 'control', mac: MAC, control: 'MOTION', on: 'yes' })).status, 400);
-    assert.equal((await post({ action: 'off', mac: MAC }, 'text/plain')).status, 415);
-
-    const [id, expires] = cookie.slice('session='.length).split('.');
-    assert.equal((await fetch(`${base}/api/state`, { headers: { cookie: `session=${id}.${expires}.AAAA` } })).status, 401);
-
-    await fetch(`${base}/logout`, { method: 'POST', redirect: 'manual', headers: { cookie } });
-    assert.equal((await fetch(`${base}/api/state`, { headers: { cookie } })).status, 401);
-    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'accounts.json'), 'utf8')), {});
-  } finally {
-    await accounts.stopAll();
-    server.close();
-  }
-});
-
 test('accounts: password is encrypted at rest and the account comes back after a restart', async () => {
   const first = newAccounts();
   const id = await first.signIn(' A@Example.com ', 'secret-pw');
@@ -259,18 +208,6 @@ test('accounts: ALLOWED_EMAILS refuses other HALO accounts', async () => {
   const accounts = newAccounts({ allowedEmails: ['me@example.com'] });
   await assert.rejects(accounts.signIn('someone@example.com', 'pw'), NotAllowedError);
   assert.equal(fake.logins, 0); // refused before contacting HALO
-});
-
-test('accounts: too many wrong passwords from one address are slowed to a stop', async () => {
-  const { server, signIn } = await startWeb(newAccounts());
-  try {
-    fake.loginStatus = 401;
-    for (let i = 0; i < 5; i++) await signIn('a@example.com', 'nope');
-    assert.equal((await signIn('a@example.com', 'nope')).headers.get('location'), '/login?error=wait');
-    assert.equal(fake.logins, 5);
-  } finally {
-    server.close();
-  }
 });
 
 test('accounts: signing out mid-Soothe keeps the safety stop running, then forgets the login', async () => {
